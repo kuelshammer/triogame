@@ -11,6 +11,7 @@ const T = {
     other: 'English',
     find: 'Findet drei Zahlen in dieser Figur. Drehen und Spiegeln ist erlaubt.', findLine: 'Findet drei Zahlen nebeneinander: waagrecht, senkrecht oder diagonal.',
     intro: (e) => `Nehmt zwei davon mal, die dritte plus oder minus. So trefft ihr die Zielzahl, zum Beispiel ${e}.`,
+    settings: 'Einstellungen', close: 'Fertig', normal: 'Normales Spiel', changed: 'Eingestellt:', nCards: (n) => n ? `${n} Karten` : 'offenes Ende',
     figure: 'Figur', line: 'Reihe', corner: 'Ecke', knight: 'Springer', custom: 'Selbst zeichnen',
     draw: 'Tippe drei Felder an. Lücken sind erlaubt.', cell: (r, c) => `Reihe ${r}, Spalte ${c}`,
     how: 'Wer eine Lösung sieht, ruft „Trio!“. Am Bildschirm tippt ihr dann den Namen und die drei Karten an.',
@@ -32,6 +33,7 @@ const T = {
     other: 'Deutsch',
     find: 'Find three numbers in this figure. You may turn and flip it.', findLine: 'Find three numbers side by side: across, down or diagonal.',
     intro: (e) => `Multiply two of them, then add or subtract the third to hit the target, for example ${e}.`,
+    settings: 'Settings', close: 'Done', normal: 'Normal game', changed: 'Settings:', nCards: (n) => n ? `${n} cards` : 'open end',
     figure: 'Figure', line: 'Row', corner: 'Corner', knight: 'Knight', custom: 'Draw your own',
     draw: 'Tap three squares. Gaps are allowed.', cell: (r, c) => `Row ${r}, column ${c}`,
     how: 'If you see a solution, call “Trio!”. Then tap the name and the three cards on the screen.',
@@ -55,14 +57,17 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KEY = 'trio-rechnen';
 // game: the running game, kept so that a reload in class does not lose the score
-const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', count: 10, range: 50, natural: true, level: 'any', figure: 'line', drawn: [6, 8, 12], names: ['', ''], game: null };
+// The normal game. Every page load starts with it; other settings are behind the gear.
+const NORMAL = { count: 10, range: 50, natural: true, level: 'any', figure: 'line' };
+const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', ...NORMAL, drawn: [6, 8, 12], names: ['', ''], game: null };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage blocked or damaged: use defaults */ }
+Object.assign(cfg, NORMAL);
 if (cfg.game && !cfg.game.level) cfg.game = null; // saved by an older version
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* play on without saving */ } };
 
 const DEMO = [4,4,6,8,7,1,5, 4,1,8,2,7,6,3, 9,6,6,1,3,2,5, 3,1,5,7,3,6,3, 6,5,7,2,5,4,9, 7,1,2,4,8,4,8, 2,5,5,2,3,9,8];
 // phase: menu | search | reveal | end. g.who: index of the declared group, or -1.
-let phase = 'menu', grid = DEMO, sel = [23, 24, 25], mark = 'ok', g = null, msg = () => '', wrongTimer = 0;
+let phase = 'menu', settingsOpen = false, grid = DEMO, sel = [23, 24, 25], mark = 'ok', g = null, msg = () => '', wrongTimer = 0;
 const t = () => T[cfg.lang];
 // Figure setting (of the menu or the running game) as lists of [row, column] cells.
 const DRAW = 5; // the drawing grid is 5 × 5; cfg.drawn holds its cell numbers
@@ -140,7 +145,8 @@ $('board').addEventListener('keydown', (e) => {
 function start() {
   let [min, max] = RANGES[cfg.range];
   if (cfg.natural) min = 1;
-  g = { names: [...cfg.names], points: cfg.names.map(() => 0), min, max, level: cfg.level, figure: cfg.figure, drawn: [...cfg.drawn], total: cfg.count, n: 0, used: [] };
+  const { count, range, natural, level, figure } = cfg;
+  g = { setup: { count, range, natural, level, figure }, names: [...cfg.names], points: cfg.names.map(() => 0), min, max, level: cfg.level, figure: cfg.figure, drawn: [...cfg.drawn], total: cfg.count, n: 0, used: [] };
   places = placesFor(figuresOf(g));
   nextCard();
 }
@@ -206,12 +212,13 @@ function finish() {
   $('again').focus({ preventScroll: true });
 }
 function menu() {
-  phase = 'menu'; g = null; grid = DEMO; mark = 'ok';
+  phase = 'menu'; settingsOpen = false; g = null; grid = DEMO; mark = 'ok';
   draw();
 }
 function resume() {
   g = cfg.game; grid = g.grid;
   g.figure ??= 'line'; // saved by an older version
+  Object.assign(cfg, g.setup); // so that "play again" repeats the same kind of game
   places = placesFor(figuresOf(g));
   if (g.done) nextCard(); else search();
 }
@@ -249,7 +256,7 @@ function drawFigure() {
     b.setAttribute('aria-pressed', cfg.drawn.includes(i));
     return b;
   }));
-  $('start').disabled = !places.length;
+  $('start').disabled = $('done').disabled = !places.length;
 }
 function seg(id, key, options) {
   $(id).replaceChildren(...options.map(([value, text, pictures = []]) => {
@@ -280,10 +287,18 @@ function drawMenu() {
   }));
   $('more').disabled = cfg.names.length >= MAX_GROUPS;
   $('resume').hidden = !cfg.game;
+  const c = cfg, info = [
+    c.figure !== NORMAL.figure && t()[c.figure], c.count !== NORMAL.count && t().nCards(c.count),
+    c.range !== NORMAL.range && (c.range !== 'all' ? t().upTo(c.range) : c.natural ? t().upTo(90) : '−8 – 90'),
+    c.level !== NORMAL.level && t()[c.level],
+  ].filter(Boolean);
+  $('changed').hidden = !info.length;
+  $('changed').textContent = `${t().changed} ${info.join(', ')}`;
 }
 function drawPlay() {
   const shown = phase === 'reveal';
   $('progress').textContent = t().card(g.n, g.total);
+  $('figure').hidden = g.figure === 'line';
   $('figure').replaceChildren(...icons(g));
   $('figure').setAttribute('aria-label', `${t().figure}: ${t()[g.figure]}`);
   $('target').textContent = num(g.target);
@@ -321,7 +336,11 @@ function draw() {
   $('lang').textContent = t().other; $('lang').lang = cfg.lang === 'de' ? 'en' : 'de';
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t()[e.dataset.t];
   $('credit').textContent = t().credit;
-  $('menu').hidden = phase !== 'menu';
+  $('menu').hidden = phase !== 'menu' || settingsOpen;
+  $('settings').hidden = phase !== 'menu' || !settingsOpen;
+  $('gear').hidden = phase !== 'menu';
+  $('gear').setAttribute('aria-label', t().settings);
+  $('gear').setAttribute('aria-expanded', settingsOpen);
   $('end').hidden = phase !== 'end';
   $('play').hidden = phase === 'menu' || phase === 'end';
   document.body.classList.toggle('playing', !$('play').hidden);
@@ -331,6 +350,12 @@ function draw() {
 
 $('menu').onsubmit = (e) => { e.preventDefault(); start(); };
 $('resume').onclick = resume;
+$('gear').onclick = $('done').onclick = () => {
+  if (settingsOpen && !places.length) return; // the drawing is not finished
+  settingsOpen = !settingsOpen; draw(); scrollTo(0, 0);
+  $('gear').focus();
+};
+$('normal').onclick = () => { Object.assign(cfg, NORMAL); save(); draw(); };
 $('natural').onchange = () => { cfg.natural = $('natural').checked; save(); };
 $('more').onclick = () => { cfg.names.push(''); save(); draw(); $('name' + (cfg.names.length - 1)).focus(); };
 $('lang').onclick = () => { cfg.lang = cfg.lang === 'de' ? 'en' : 'de'; save(); draw(); };

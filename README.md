@@ -17,6 +17,12 @@ die mit **a × b ± c** die Zielzahl ergeben. Beispiel: 32 = 5 × 7 − 3.
 Zu jeder Karte wird das Feld neu gemischt. So lohnt es sich nicht, eine Kombination
 zu merken und auf die passende Zahl zu warten.
 
+### Einstellungen
+
+Die Seite startet immer mit dem normalen Spiel: Reihe, 10 Karten, Zielzahlen 1 bis 50,
+zufällig. Das kleine Zahnrad oben rechts im Menü öffnet Figur, Kartenzahl, Zielzahlen und
+Schwierigkeit. Beim Neuladen gilt wieder das normale Spiel; Namen und ein laufendes Spiel bleiben.
+
 ### Figur
 
 Die drei Karten liegen in einer Figur, gedreht und gespiegelt ist erlaubt:

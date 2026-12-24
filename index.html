@@ -11,7 +11,10 @@
 <body>
 <header>
   <h1>Trio-Rechnen</h1>
-  <button id="lang" class="quiet" type="button">English</button>
+  <div>
+    <button id="gear" class="quiet" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.500" stroke-width="3"/><circle cx="12" cy="12" r="9" stroke-width="3" stroke-dasharray="3.530 3.530"/></svg></button>
+    <button id="lang" class="quiet" type="button">English</button>
+  </div>
 </header>
 <main>
   <section id="side">
@@ -21,6 +24,11 @@
       <fieldset><legend data-t="players"></legend><div id="names"></div>
         <div class="row"><button type="button" id="more" data-t="more"></button></div>
       </fieldset>
+      <p id="changed" class="info"></p>
+      <div class="row"><button class="main" id="start" data-t="start"></button><button type="button" id="resume" data-t="resume"></button></div>
+    </form>
+    <div id="settings" hidden>
+      <h2 data-t="settings"></h2>
       <fieldset><legend data-t="figure"></legend><div class="seg" id="figures"></div>
         <div id="drawBox"><div id="drawGrid" role="group"></div><p class="info" data-t="draw"></p></div>
       </fieldset>
@@ -30,8 +38,8 @@
         <p id="full" class="info" data-t="full"></p>
       </fieldset>
       <fieldset><legend data-t="level"></legend><div class="seg" id="levels"></div><p id="levelInfo" class="info"></p></fieldset>
-      <div class="row"><button class="main" id="start" data-t="start"></button><button type="button" id="resume" data-t="resume"></button></div>
-    </form>
+      <div class="row"><button class="main" type="button" id="done" data-t="close"></button><button type="button" id="normal" data-t="normal"></button></div>
+    </div>
     <div id="play" hidden>
       <div id="top"><span id="progress"></span><span id="figure" role="img"></span><button type="button" class="quiet" id="quit" data-t="quit"></button></div>
       <div id="disc"><span id="target"></span></div>

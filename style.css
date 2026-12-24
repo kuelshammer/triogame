@@ -45,6 +45,7 @@ input{width:100%;min-height:44px;border:2px solid var(--ink);border-radius:12px;
 #drawBox{display:flex;flex-wrap:wrap;align-items:center;gap:16px}#drawBox p{flex:1 1 150px}
 #drawGrid{display:grid;grid-template-columns:repeat(5,44px);gap:5px;padding:9px;background:var(--box);border-radius:14px}
 #drawGrid button{padding:0;border:0;border-radius:9px;background:#fff8e7}#drawGrid [aria-pressed=true]{background:var(--good);box-shadow:inset 0 0 0 4px #fff8e7}
+header>div{display:flex;align-items:center}#gear{display:grid;place-items:center;width:44px;padding:0;opacity:.6}#gear:is(:hover,:focus-visible,[aria-expanded=true]){opacity:1}
 /* play */
 #top{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;font-weight:700;font-variant-numeric:tabular-nums}
 #figure{display:flex;gap:8px}#figure .fig{width:38px;height:38px;gap:3px}
