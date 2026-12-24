@@ -65,6 +65,5 @@ Inoffizielle Umsetzung nach der Spielidee „Trio“ von Heinz Wittenberg
 
 ## Gestaltung
 
-Farben und Bilder stammen aus dem Omarchy-Theme
-[Aquarelle](https://github.com/itscallssh/omarchy-aquarelle-theme) von Saman Shirdel (MIT-Lizenz,
-Text im Ordner `aquarelle`). Die Bilder sind verkleinert.
+Die Farben stammen aus dem Omarchy-Theme
+[Aquarelle](https://github.com/itscallssh/omarchy-aquarelle-theme) von Saman Shirdel (MIT-Lizenz).
