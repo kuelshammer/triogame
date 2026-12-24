@@ -4,7 +4,7 @@
 
 Kopfrechenspiel im Browser: **https://kuelshammer.github.io/triogame/**
 
-Finde im 7 × 7-Feld drei Zahlen nebeneinander (waagrecht, senkrecht oder diagonal),
+Finde im 7 × 7-Feld drei Zahlen nebeneinander (oder in einer anderen Figur),
 die mit **a × b ± c** die Zielzahl ergeben. Beispiel: 32 = 5 × 7 − 3.
 
 ## Klassenmodus
@@ -17,6 +17,15 @@ die mit **a × b ± c** die Zielzahl ergeben. Beispiel: 32 = 5 × 7 − 3.
 Zu jeder Karte wird das Feld neu gemischt. So lohnt es sich nicht, eine Kombination
 zu merken und auf die passende Zahl zu warten.
 
+### Figur
+
+Die drei Karten liegen in einer Figur, gedreht und gespiegelt ist erlaubt:
+
+- **Reihe:** waagrecht, senkrecht oder diagonal (Originalregel)
+- **Ecke:** drei Felder im rechten Winkel
+- **Springer:** zwei Felder geradeaus, das dritte schräg weiter; Anfang und Ende liegen einen Springerzug auseinander
+- **Selbst zeichnen:** drei beliebige Felder in einem 5 × 5-Raster, auch mit Lücken
+
 ### Zielzahlen und Schwierigkeit
 
 Zielzahlen: 1 bis 20, 1 bis 50 oder alle möglichen (−8 bis 90, auf Wunsch nur natürliche Zahlen).
@@ -24,7 +33,7 @@ Zielzahlen: 1 bis 20, 1 bis 50 oder alle möglichen (−8 bis 90, auf Wunsch nur
 Für jede Zielzahl zählt das Spiel zwei Werte:
 
 - **möglich:** Wie viele Rechnungen x · y ± z mit x, y, z von 1 bis 9 ergeben die Zahl?
-- **vorhanden:** Wie viele Dreierreihen auf dem gemischten Feld ergeben sie?
+- **vorhanden:** Wie oft ergibt die gewählte Figur sie auf dem gemischten Feld?
 
 Die lösbaren Zahlen werden nach *vorhanden / möglich* sortiert und gedrittelt:
 Hoher Anteil heißt leicht, niedriger Anteil schwer. Zahlen mit weniger als

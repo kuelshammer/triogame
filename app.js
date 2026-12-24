@@ -1,4 +1,4 @@
-import { SIZE, deal, findLine, lineBetween, solve, solutions, equations, format, num } from './logic.js';
+import { SIZE, LINES, deal, findLine, lineBetween, solve, solutions, equations, format, num, placesFor, FIGURES } from './logic.js';
 
 // Classroom mode: pupils call "Trio!" in the room. The person at the screen
 // taps the group's name and the three cards, in either order.
@@ -9,7 +9,10 @@ const COLORS = ['#b3261e', '#1f5fa8', '#0b7a6b', '#7b3fa0', '#8a5200', '#40485a'
 const T = {
   de: {
     other: 'English',
-    intro: 'Findet drei Zahlen nebeneinander: waagrecht, senkrecht oder diagonal. Nehmt zwei davon mal, die dritte plus oder minus. So trefft ihr die Zielzahl, zum Beispiel 5 × 7 − 3 = 32.',
+    find: 'Findet drei Zahlen in dieser Figur. Drehen und Spiegeln ist erlaubt.', findLine: 'Findet drei Zahlen nebeneinander: waagrecht, senkrecht oder diagonal.',
+    intro: (e) => `Nehmt zwei davon mal, die dritte plus oder minus. So trefft ihr die Zielzahl, zum Beispiel ${e}.`,
+    figure: 'Figur', line: 'Reihe', corner: 'Ecke', knight: 'Springer', custom: 'Selbst zeichnen',
+    draw: 'Tippe drei Felder an. Lücken sind erlaubt.', cell: (r, c) => `Reihe ${r}, Spalte ${c}`,
     how: 'Wer eine Lösung sieht, ruft „Trio!“. Am Bildschirm tippt ihr dann den Namen und die drei Karten an.',
     count: 'Zielkarten', open: 'Offen', range: 'Zielzahlen', upTo: (n) => `1 bis ${n}`, allRange: 'Alle', natural: 'Nur natürliche Zahlen (1 bis 90)', full: 'Alle möglichen Ergebnisse, von 1 × 1 − 9 = −8 bis 9 × 9 + 9 = 90.',
     level: 'Schwierigkeit', any: 'Zufällig', easy: 'Leicht', medium: 'Mittel', hard: 'Schwer',
@@ -27,7 +30,10 @@ const T = {
   },
   en: {
     other: 'Deutsch',
-    intro: 'Find three numbers side by side: across, down or diagonal. Multiply two of them, then add or subtract the third to hit the target, for example 5 × 7 − 3 = 32.',
+    find: 'Find three numbers in this figure. You may turn and flip it.', findLine: 'Find three numbers side by side: across, down or diagonal.',
+    intro: (e) => `Multiply two of them, then add or subtract the third to hit the target, for example ${e}.`,
+    figure: 'Figure', line: 'Row', corner: 'Corner', knight: 'Knight', custom: 'Draw your own',
+    draw: 'Tap three squares. Gaps are allowed.', cell: (r, c) => `Row ${r}, column ${c}`,
     how: 'If you see a solution, call “Trio!”. Then tap the name and the three cards on the screen.',
     count: 'Target cards', open: 'Open end', range: 'Target numbers', upTo: (n) => `1 to ${n}`, allRange: 'All', natural: 'Natural numbers only (1 to 90)', full: 'All possible results, from 1 × 1 − 9 = −8 to 9 × 9 + 9 = 90.',
     level: 'Difficulty', any: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard',
@@ -49,7 +55,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KEY = 'trio-rechnen';
 // game: the running game, kept so that a reload in class does not lose the score
-const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', count: 10, range: 50, natural: true, level: 'any', names: ['', ''], game: null };
+const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', count: 10, range: 50, natural: true, level: 'any', figure: 'line', drawn: [6, 8, 12], names: ['', ''], game: null };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage blocked or damaged: use defaults */ }
 if (cfg.game && !cfg.game.level) cfg.game = null; // saved by an older version
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* play on without saving */ } };
@@ -58,6 +64,10 @@ const DEMO = [4,4,6,8,7,1,5, 4,1,8,2,7,6,3, 9,6,6,1,3,2,5, 3,1,5,7,3,6,3, 6,5,7,
 // phase: menu | search | reveal | end. g.who: index of the declared group, or -1.
 let phase = 'menu', grid = DEMO, sel = [23, 24, 25], mark = 'ok', g = null, msg = () => '', wrongTimer = 0;
 const t = () => T[cfg.lang];
+// Figure setting (of the menu or the running game) as lists of [row, column] cells.
+const DRAW = 5; // the drawing grid is 5 × 5; cfg.drawn holds its cell numbers
+const figuresOf = ({ figure, drawn }) => FIGURES[figure] ?? [drawn.map((n) => [Math.floor(n / DRAW), n % DRAW])];
+let places = [];
 const label = (names, i) => names[i].trim() || t().player(i + 1);
 const name = (i) => label(g.names, i);
 const canPick = () => phase === 'search';
@@ -87,19 +97,32 @@ function pick(i) {
   if (!canPick()) return;
   clearWrong();
   if (sel.includes(i)) sel = sel.filter((x) => x !== i);
-  else sel = sel.length < 3 && findLine([...sel, i]) ? [...sel, i] : [i];
+  else sel = sel.length < 3 && findLine([...sel, i], places) ? [...sel, i] : [i];
   judge();
 }
-let from = -1;
+let from = -1, path = [], last = null;
+// The three cards of a drag: from end to end for a row, the cards passed for other figures.
+function dragged(e) {
+  if (places === LINES) return lineBetween(from, tileAt(e));
+  for (let k = 1; k <= 8; k++) { // fast moves skip cards, so look between the two points
+    const p = { clientX: last.clientX + (e.clientX - last.clientX) * k / 8, clientY: last.clientY + (e.clientY - last.clientY) * k / 8 };
+    const i = tileAt(p);
+    if (i < 0 || path.includes(i)) continue;
+    const r = tiles[i].getBoundingClientRect(), edge = r.width * 0.2; // a touched edge does not count
+    if (p.clientX > r.left + edge && p.clientX < r.right - edge && p.clientY > r.top + edge && p.clientY < r.bottom - edge) path.push(i);
+  }
+  last = { clientX: e.clientX, clientY: e.clientY };
+  return path.length === 3 ? findLine(path, places) : undefined;
+}
 const tileAt = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); return b ? +b.dataset.i : -1; };
-$('board').addEventListener('pointerdown', (e) => { from = canPick() && e.isPrimary ? tileAt(e) : -1; });
+$('board').addEventListener('pointerdown', (e) => { from = canPick() && e.isPrimary ? tileAt(e) : -1; path = [from]; last = { clientX: e.clientX, clientY: e.clientY }; });
 addEventListener('pointermove', (e) => {
   if (from < 0 || !e.isPrimary) return;
-  const line = lineBetween(from, tileAt(e));
+  const line = dragged(e) ?? (path.length > 1 ? path : undefined);
   tiles.forEach((b, i) => { if (mark !== 'bad') b.classList.toggle('sel', line ? line.includes(i) : sel.includes(i)); });
 });
 addEventListener('pointerup', (e) => {
-  const line = from >= 0 && canPick() && e.isPrimary && lineBetween(from, tileAt(e));
+  const line = from >= 0 && canPick() && e.isPrimary && dragged(e);
   if (line) { clearWrong(); sel = [...line]; judge(); } else if (from >= 0) drawBoard();
   from = -1;
 });
@@ -117,13 +140,14 @@ $('board').addEventListener('keydown', (e) => {
 function start() {
   let [min, max] = RANGES[cfg.range];
   if (cfg.natural) min = 1;
-  g = { names: [...cfg.names], points: cfg.names.map(() => 0), min, max, level: cfg.level, total: cfg.count, n: 0, used: [] };
+  g = { names: [...cfg.names], points: cfg.names.map(() => 0), min, max, level: cfg.level, figure: cfg.figure, drawn: [...cfg.drawn], total: cfg.count, n: 0, used: [] };
+  places = placesFor(figuresOf(g));
   nextCard();
 }
 function nextCard() {
   if (g.total && g.n >= g.total) return finish();
   // New grid for every card, so nobody can wait for a combination they remember.
-  Object.assign(g, deal(g));
+  Object.assign(g, deal(g, places));
   grid = g.grid;
   // Remember only recent targets: each level needs fresh ones to choose from.
   g.used = [...g.used, g.target].slice(-20);
@@ -152,7 +176,7 @@ function declare(i) {
 function judge() {
   prompt();
   if (sel.length < 3 || g.who < 0) return draw();
-  const line = findLine(sel), eq = solve(grid, line, g.target), target = g.target;
+  const line = findLine(sel, places), eq = solve(grid, line, g.target), target = g.target;
   if (eq) {
     g.points[g.who]++;
     return reveal(line, () => t().point(name(g.who), format(eq)));
@@ -166,7 +190,7 @@ function judge() {
 }
 function nobody() {
   g.who = -1;
-  const all = solutions(grid, g.target), s = all[Math.floor(Math.random() * all.length)];
+  const all = solutions(grid, g.target, places), s = all[Math.floor(Math.random() * all.length)];
   reveal(s.line, () => t().reveal(format(s.eq)));
 }
 function reveal(line, text) {
@@ -182,24 +206,61 @@ function finish() {
   $('again').focus({ preventScroll: true });
 }
 function menu() {
-  phase = 'menu'; g = null; grid = DEMO; sel = [23, 24, 25]; mark = 'ok';
+  phase = 'menu'; g = null; grid = DEMO; mark = 'ok';
   draw();
 }
 function resume() {
   g = cfg.game; grid = g.grid;
+  g.figure ??= 'line'; // saved by an older version
+  places = placesFor(figuresOf(g));
   if (g.done) nextCard(); else search();
 }
 
 /* ---------- drawing ---------- */
+// Small picture of a figure
+function icon(cells) {
+  const top = Math.min(...cells.map(([r]) => r)), left = Math.min(...cells.map(([, c]) => c));
+  const n = Math.max(...cells.map(([r, c]) => Math.max(r - top, c - left))) + 1;
+  const e = el('span', { className: 'fig' });
+  e.style.setProperty('--n', n);
+  e.setAttribute('aria-hidden', true);
+  for (let i = 0; i < n * n; i++)
+    e.append(el('i', { className: cells.some(([r, c]) => (r - top) * n + c - left === i) ? 'on' : '' }));
+  return e;
+}
+const icons = (setting) => { const f = figuresOf(setting); return f[0].length === 3 ? f.map(icon) : []; };
+function drawFigure() {
+  places = cfg.figure !== 'custom' || cfg.drawn.length === 3 ? placesFor(figuresOf(cfg)) : [];
+  // Example on the board: 32 if the figure allows it, else the first place that fits.
+  const found = solutions(DEMO, 32, places);
+  const ex = found.find((s) => String(s.line) === '23,24,25') ?? found[0]
+    ?? (places.length ? { line: places[0], eq: equations(...places[0].map((i) => DEMO[i]))[0] } : null);
+  sel = ex ? ex.line : [];
+  $('intro').textContent = `${cfg.figure === 'line' ? t().findLine : t().find} ${t().intro(format(ex ? ex.eq : equations(5, 7, 3)[1]))}`;
+  seg('figures', 'figure', ['line', 'corner', 'knight', 'custom'].map((f) => [f, t()[f], f === 'custom' ? [] : icons({ figure: f })]));
+  $('drawBox').hidden = cfg.figure !== 'custom';
+  $('drawGrid').replaceChildren(...Array.from({ length: DRAW * DRAW }, (_, i) => {
+    const b = el('button', { type: 'button', onclick: () => {
+      // a fourth square replaces the oldest one
+      cfg.drawn = cfg.drawn.includes(i) ? cfg.drawn.filter((x) => x !== i) : [...cfg.drawn, i].slice(-3);
+      save(); draw(); $('drawGrid').children[i].focus();
+    } });
+    b.setAttribute('aria-label', t().cell(Math.floor(i / DRAW) + 1, (i % DRAW) + 1));
+    b.setAttribute('aria-pressed', cfg.drawn.includes(i));
+    return b;
+  }));
+  $('start').disabled = !places.length;
+}
 function seg(id, key, options) {
-  $(id).replaceChildren(...options.map(([value, text]) => {
+  $(id).replaceChildren(...options.map(([value, text, pictures = []]) => {
     const b = el('button', { type: 'button', textContent: text, onclick: () => { cfg[key] = value; save(); draw(); $(id).querySelector('[aria-pressed=true]').focus(); } });
+    b.append(...pictures);
     b.setAttribute('aria-pressed', cfg[key] === value);
     return b;
   }));
 }
 function drawMenu() {
-  $('intro').textContent = t().intro;
+  drawFigure();
   $('how').textContent = t().how;
   seg('counts', 'count', [[5, 5], [10, 10], [20, 20], [0, t().open]]);
   seg('ranges', 'range', [[20, t().upTo(20)], [50, t().upTo(50)], ['all', t().allRange]]);
@@ -223,15 +284,17 @@ function drawMenu() {
 function drawPlay() {
   const shown = phase === 'reveal';
   $('progress').textContent = t().card(g.n, g.total);
+  $('figure').replaceChildren(...icons(g));
+  $('figure').setAttribute('aria-label', `${t().figure}: ${t()[g.figure]}`);
   $('target').textContent = num(g.target);
   $('msg').textContent = msg();
-  const all = shown ? solutions(grid, g.target) : [];
+  const all = shown ? solutions(grid, g.target, places) : [];
   $('found').replaceChildren(...(all.length > 1 ? [t().all, ...all.map(({ line, eq }) => {
     const b = el('button', { type: 'button', textContent: format(eq).split(' =')[0], onclick: () => {
       sel = [...line]; drawBoard();
       for (const x of $('found').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
     } });
-    b.setAttribute('aria-pressed', String(line) === String(findLine(sel)));
+    b.setAttribute('aria-pressed', String(line) === String(findLine(sel, places)));
     return b;
   })] : []));
   $('scores').className = g.names.length > 6 ? 'many' : '';
@@ -277,4 +340,4 @@ $('quit').onclick = finish; $('back').onclick = menu; $('again').onclick = start
 addEventListener('keydown', (e) => {
   if (/^[1-9]$/.test(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (phase === 'search' || phase === 'reveal')) declare(+e.key - 1);
 });
-draw();
+menu();

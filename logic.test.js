@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGrid, LINES, findLine, lineBetween, equations, solve, solutions, POSSIBLE, present, rate, deal, format } from './logic.js';
+import { newGrid, LINES, findLine, lineBetween, equations, solve, solutions, POSSIBLE, present, rate, deal, placements, placesFor, FIGURES, format } from './logic.js';
 
 // Example grid printed in the APMEP brochure, with its four solutions for 25.
 const G = [4,4,6,8,7,1,5, 4,1,8,2,7,6,3, 9,6,6,1,3,2,5, 3,1,7,4,9,6,3, 6,5,7,2,5,4,9, 7,1,2,3,8,4,8, 2,5,5,2,3,9,8];
@@ -75,3 +75,33 @@ test('deal: solvable target in range and level, no early repeats, new grid each 
 });
 test('negative targets use a real minus sign', () => assert.equal(format(solve([1, 9, 1], [0, 1, 2], -8)), '1 × 1 − 9 = −8'));
 test('format', () => assert.equal(format(solve([5, 7, 3], [0, 1, 2], 32)), '5 × 7 − 3 = 32'));
+test('figures: number of places and no wrap round an edge', () => {
+  const count = (f) => placements(f).length;
+  assert.deepEqual(FIGURES.line.flatMap(placements).map(String).sort(), LINES.map(String).sort());
+  assert.equal(count(FIGURES.corner[0]), 6 * 6 * 4);
+  assert.equal(count(FIGURES.knight[0]), 5 * 6 * 8);
+  assert.equal(count([[0, 0], [0, 1], [0, 2]]), 70);
+  assert.equal(count([[4, 4], [3, 4], [4, 3]]), 144, 'position in the drawing does not matter');
+  for (const [a, b, c] of placements(FIGURES.corner[0])) {
+    const rows = [a, b, c].map((i) => Math.floor(i / 7)), cols = [a, b, c].map((i) => i % 7);
+    assert.equal(Math.max(...rows) - Math.min(...rows), 1);
+    assert.equal(Math.max(...cols) - Math.min(...cols), 1);
+  }
+});
+test('every figure turns and flips into the same places', () => {
+  const key = (f) => placements(f).map(String).sort().join(';');
+  const f = [[0, 0], [1, 0], [2, 1]];
+  assert.equal(key(f), key(f.map(([r, c]) => [c, r])));
+  assert.equal(key(f), key(f.map(([r, c]) => [-r, c])));
+});
+test('deal finds a target for every drawable figure', () => {
+  const all = [];
+  for (let a = 0; a < 25; a++) for (let b = a + 1; b < 25; b++) for (let c = b + 1; c < 25; c++) all.push([a, b, c]);
+  for (let i = 0; i < all.length; i += 23) {
+    const places = placesFor([all[i].map((n) => [Math.floor(n / 5), n % 5])]);
+    for (const level of ['easy', 'hard']) {
+      const { grid, target } = deal({ min: 1, max: 20, level }, places);
+      assert.ok(target >= 1 && target <= 20 && solutions(grid, target, places).length);
+    }
+  }
+});

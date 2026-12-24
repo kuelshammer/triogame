@@ -21,6 +21,9 @@
       <fieldset><legend data-t="players"></legend><div id="names"></div>
         <div class="row"><button type="button" id="more" data-t="more"></button></div>
       </fieldset>
+      <fieldset><legend data-t="figure"></legend><div class="seg" id="figures"></div>
+        <div id="drawBox"><div id="drawGrid" role="group"></div><p class="info" data-t="draw"></p></div>
+      </fieldset>
       <fieldset><legend data-t="count"></legend><div class="seg" id="counts"></div></fieldset>
       <fieldset><legend data-t="range"></legend><div class="seg" id="ranges"></div>
         <label id="naturalBox"><input type="checkbox" id="natural"> <span data-t="natural"></span></label>
@@ -30,7 +33,7 @@
       <div class="row"><button class="main" id="start" data-t="start"></button><button type="button" id="resume" data-t="resume"></button></div>
     </form>
     <div id="play" hidden>
-      <div id="top"><span id="progress"></span><button type="button" class="quiet" id="quit" data-t="quit"></button></div>
+      <div id="top"><span id="progress"></span><span id="figure" role="img"></span><button type="button" class="quiet" id="quit" data-t="quit"></button></div>
       <div id="disc"><span id="target"></span></div>
       <p id="msg" role="status" aria-live="polite"></p>
       <div class="row" id="actions">
