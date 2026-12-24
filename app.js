@@ -1,15 +1,19 @@
-import { SIZE, newGrid, newTargets, findLine, lineBetween, solve, solutions, equations, format } from './logic.js';
+import { SIZE, deal, findLine, lineBetween, solve, solutions, equations, format, num } from './logic.js';
 
 // Classroom mode: pupils call "Trio!" in the room. The person at the screen
 // taps the group's name and the three cards, in either order.
 const MAX_GROUPS = 12;
+// Target range by setting; 90 = 9 × 9 + 9 and −8 = 1 × 1 − 9 are the extremes.
+const RANGES = { 20: [1, 20], 50: [1, 50], all: [-8, 90] };
 const COLORS = ['#b3261e', '#1f5fa8', '#0b7a6b', '#7b3fa0', '#8a5200', '#40485a'];
 const T = {
   de: {
     other: 'English',
     intro: 'Findet drei Zahlen nebeneinander: waagrecht, senkrecht oder diagonal. Nehmt zwei davon mal, die dritte plus oder minus. So trefft ihr die Zielzahl, zum Beispiel 5 × 7 − 3 = 32.',
     how: 'Wer eine Lösung sieht, ruft „Trio!“. Am Bildschirm tippt ihr dann den Namen und die drei Karten an.',
-    count: 'Zielkarten', open: 'Offen', range: 'Zielzahlen', upTo: (n) => `1 bis ${n}`,
+    count: 'Zielkarten', open: 'Offen', range: 'Zielzahlen', upTo: (n) => `1 bis ${n}`, allRange: 'Alle', natural: 'Nur natürliche Zahlen (1 bis 90)', full: 'Alle möglichen Ergebnisse, von 1 × 1 − 9 = −8 bis 9 × 9 + 9 = 90.',
+    level: 'Schwierigkeit', any: 'Zufällig', easy: 'Leicht', medium: 'Mittel', hard: 'Schwer',
+    levelInfo: { any: 'Jede lösbare Zielzahl kann kommen.', easy: 'Wenige mögliche Rechnungen, aber viele davon liegen auf dem Feld.', medium: 'Zwischen leicht und schwer.', hard: 'Viele mögliche Rechnungen, aber nur wenige davon liegen auf dem Feld.' },
     players: 'Gruppen oder Personen', player: (n) => `Gruppe ${n}`, remove: (p) => `${p} entfernen`, more: 'Hinzufügen',
     start: 'Neues Spiel', resume: 'Spiel fortsetzen', next: 'Nächste Karte', finish: 'Zum Ergebnis', nobody: 'Niemand findet etwas', quit: 'Spiel beenden', again: 'Noch einmal', back: 'Zum Menü',
     card: (i, n) => n ? `Karte ${i} von ${n}` : `Karte ${i}`,
@@ -25,7 +29,9 @@ const T = {
     other: 'Deutsch',
     intro: 'Find three numbers side by side: across, down or diagonal. Multiply two of them, then add or subtract the third to hit the target, for example 5 × 7 − 3 = 32.',
     how: 'If you see a solution, call “Trio!”. Then tap the name and the three cards on the screen.',
-    count: 'Target cards', open: 'Open end', range: 'Target numbers', upTo: (n) => `1 to ${n}`,
+    count: 'Target cards', open: 'Open end', range: 'Target numbers', upTo: (n) => `1 to ${n}`, allRange: 'All', natural: 'Natural numbers only (1 to 90)', full: 'All possible results, from 1 × 1 − 9 = −8 to 9 × 9 + 9 = 90.',
+    level: 'Difficulty', any: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard',
+    levelInfo: { any: 'Any target with a solution can come up.', easy: 'Few possible calculations, but many of them are on the grid.', medium: 'Between easy and hard.', hard: 'Many possible calculations, but only a few of them are on the grid.' },
     players: 'Groups or players', player: (n) => `Group ${n}`, remove: (p) => `Remove ${p}`, more: 'Add',
     start: 'New game', resume: 'Continue game', next: 'Next card', finish: 'See the result', nobody: 'Nobody finds one', quit: 'End game', again: 'Play again', back: 'Back to menu',
     card: (i, n) => n ? `Card ${i} of ${n}` : `Card ${i}`,
@@ -43,8 +49,9 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KEY = 'trio-rechnen';
 // game: the running game, kept so that a reload in class does not lose the score
-const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', count: 10, range: 50, names: ['', ''], game: null };
+const cfg = { lang: navigator.language?.startsWith('de') ? 'de' : 'en', count: 10, range: 50, natural: true, level: 'any', names: ['', ''], game: null };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage blocked or damaged: use defaults */ }
+if (cfg.game && !cfg.game.level) cfg.game = null; // saved by an older version
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* play on without saving */ } };
 
 const DEMO = [4,4,6,8,7,1,5, 4,1,8,2,7,6,3, 9,6,6,1,3,2,5, 3,1,5,7,3,6,3, 6,5,7,2,5,4,9, 7,1,2,4,8,4,8, 2,5,5,2,3,9,8];
@@ -108,17 +115,18 @@ $('board').addEventListener('keydown', (e) => {
 
 /* ---------- game flow ---------- */
 function start() {
-  grid = newGrid();
-  g = { names: [...cfg.names], points: cfg.names.map(() => 0), max: cfg.range, total: cfg.count, n: 0, targets: newTargets(grid, cfg.range), grid };
+  let [min, max] = RANGES[cfg.range];
+  if (cfg.natural) min = 1;
+  g = { names: [...cfg.names], points: cfg.names.map(() => 0), min, max, level: cfg.level, total: cfg.count, n: 0, used: [] };
   nextCard();
 }
 function nextCard() {
   if (g.total && g.n >= g.total) return finish();
-  if (!g.targets.length) { // all targets used: deal a new grid
-    g.grid = grid = newGrid();
-    g.targets = newTargets(grid, g.max);
-  }
-  g.target = g.targets.pop();
+  // New grid for every card, so nobody can wait for a combination they remember.
+  Object.assign(g, deal(g));
+  grid = g.grid;
+  // Remember only recent targets: each level needs fresh ones to choose from.
+  g.used = [...g.used, g.target].slice(-20);
   g.n++;
   search();
 }
@@ -150,9 +158,9 @@ function judge() {
     return reveal(line, () => t().point(name(g.who), format(eq)));
   }
   const nums = line.map((i) => grid[i]);
-  const vals = [...new Set(equations(...nums).map((e) => e.value).filter((v) => v >= 0))].sort((a, b) => a - b);
+  const vals = [...new Set(equations(...nums).map((e) => e.value).filter((v) => v >= Math.min(g.min, 0)))].sort((a, b) => a - b);
   mark = 'bad'; g.who = -1;
-  msg = () => t().wrong(nums.join(', '), vals.join(', '), target);
+  msg = () => t().wrong(nums.join(', '), vals.map(num).join(', '), num(target));
   wrongTimer = setTimeout(() => { clearWrong(); drawBoard(); }, 2500);
   draw();
 }
@@ -194,7 +202,11 @@ function drawMenu() {
   $('intro').textContent = t().intro;
   $('how').textContent = t().how;
   seg('counts', 'count', [[5, 5], [10, 10], [20, 20], [0, t().open]]);
-  seg('ranges', 'range', [20, 50].map((n) => [n, t().upTo(n)]));
+  seg('ranges', 'range', [[20, t().upTo(20)], [50, t().upTo(50)], ['all', t().allRange]]);
+  $('naturalBox').hidden = $('full').hidden = cfg.range !== 'all';
+  $('natural').checked = cfg.natural;
+  seg('levels', 'level', ['any', 'easy', 'medium', 'hard'].map((l) => [l, t()[l]]));
+  $('levelInfo').textContent = t().levelInfo[cfg.level];
   $('names').replaceChildren(...cfg.names.map((v, i) => {
     const f = el('input', { id: 'name' + i, value: v, placeholder: t().player(i + 1), maxLength: 20, autocomplete: 'off', oninput: () => { cfg.names[i] = f.value; save(); } });
     f.setAttribute('aria-label', t().player(i + 1));
@@ -211,7 +223,7 @@ function drawMenu() {
 function drawPlay() {
   const shown = phase === 'reveal';
   $('progress').textContent = t().card(g.n, g.total);
-  $('target').textContent = g.target;
+  $('target').textContent = num(g.target);
   $('msg').textContent = msg();
   const all = shown ? solutions(grid, g.target) : [];
   $('found').replaceChildren(...(all.length > 1 ? [t().all, ...all.map(({ line, eq }) => {
@@ -256,6 +268,7 @@ function draw() {
 
 $('menu').onsubmit = (e) => { e.preventDefault(); start(); };
 $('resume').onclick = resume;
+$('natural').onchange = () => { cfg.natural = $('natural').checked; save(); };
 $('more').onclick = () => { cfg.names.push(''); save(); draw(); $('name' + (cfg.names.length - 1)).focus(); };
 $('lang').onclick = () => { cfg.lang = cfg.lang === 'de' ? 'en' : 'de'; save(); draw(); };
 $('next').onclick = nextCard;

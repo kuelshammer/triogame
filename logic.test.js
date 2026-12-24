@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGrid, LINES, findLine, lineBetween, equations, solve, solutions, newTargets, format } from './logic.js';
+import { newGrid, LINES, findLine, lineBetween, equations, solve, solutions, POSSIBLE, present, rate, deal, format } from './logic.js';
 
 // Example grid printed in the APMEP brochure, with its four solutions for 25.
 const G = [4,4,6,8,7,1,5, 4,1,8,2,7,6,3, 9,6,6,1,3,2,5, 3,1,7,4,9,6,3, 6,5,7,2,5,4,9, 7,1,2,3,8,4,8, 2,5,5,2,3,9,8];
@@ -40,14 +40,38 @@ test('solver agrees with brute force for every target', () => {
   }
   assert.ok(solutions(G, 25).length >= 4);
 });
-test('targets are unique, in range and solvable', () => {
+test('possible combinations: -8 to 90, 1458 in total', () => {
+  assert.equal(POSSIBLE.size, 99);
+  assert.deepEqual([Math.min(...POSSIBLE.keys()), Math.max(...POSSIBLE.keys())], [-8, 90]);
+  assert.equal([...POSSIBLE.values()].reduce((a, b) => a + b), 9 * 9 * 9 * 2);
+  assert.deepEqual([-8, 11, 90].map((v) => POSSIBLE.get(v)), [1, 41, 1]);
+});
+test('present counts match the solver', () => {
+  const count = present(G);
+  for (let v = -8; v <= 90; v++) assert.equal(count.get(v) ?? 0, solutions(G, v).length);
+});
+test('levels split all solvable targets and follow the ratio', () => {
   for (let i = 0; i < 100; i++) {
-    const g = newGrid();
-    for (const max of [20, 50]) {
-      const t = newTargets(g, max);
-      assert.equal(new Set(t).size, t.length);
-      assert.ok(t.length >= 10 && t.every((x) => x >= 1 && x <= max && solutions(g, x).length));
-    }
+    const g = newGrid(), count = present(g), r = rate(g, -8, 90);
+    const ratio = (v) => count.get(v) / POSSIBLE.get(v);
+    assert.deepEqual([...r.easy, ...r.medium, ...r.hard].sort(), [...r.any].sort());
+    assert.ok(Math.min(...r.easy.map(ratio)) >= Math.max(...r.hard.map(ratio)));
+    assert.ok(r.easy.every((v) => count.get(v) >= 3));
   }
 });
+test('deal: solvable target in range and level, no early repeats, new grid each time', () => {
+  for (const [min, max] of [[1, 20], [1, 50], [1, 90], [-8, 90]])
+    for (const level of ['any', 'easy', 'medium', 'hard']) {
+      const used = [], grids = new Set();
+      for (let i = 0; i < 20; i++) {
+        const { grid, target } = deal({ min, max, level, used });
+        assert.ok(target >= min && target <= max && rate(grid, min, max)[level].includes(target));
+        assert.ok(solutions(grid, target).length);
+        if (max > 20) assert.ok(!used.includes(target));
+        used.push(target); grids.add(String(grid));
+      }
+      assert.equal(grids.size, 20);
+    }
+});
+test('negative targets use a real minus sign', () => assert.equal(format(solve([1, 9, 1], [0, 1, 2], -8)), '1 × 1 − 9 = −8'));
 test('format', () => assert.equal(format(solve([5, 7, 3], [0, 1, 2], 32)), '5 × 7 − 3 = 32'));

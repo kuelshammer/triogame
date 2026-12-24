@@ -14,6 +14,22 @@ die mit **a × b ± c** die Zielzahl ergeben. Beispiel: 32 = 5 × 7 − 3.
 3. Am Bildschirm den Namen (oder Taste 1–9) und die drei Karten antippen, Reihenfolge egal.
 4. Das Spiel prüft die Rechnung, vergibt den Punkt und zeigt alle Lösungen.
 
+Zu jeder Karte wird das Feld neu gemischt. So lohnt es sich nicht, eine Kombination
+zu merken und auf die passende Zahl zu warten.
+
+### Zielzahlen und Schwierigkeit
+
+Zielzahlen: 1 bis 20, 1 bis 50 oder alle möglichen (−8 bis 90, auf Wunsch nur natürliche Zahlen).
+
+Für jede Zielzahl zählt das Spiel zwei Werte:
+
+- **möglich:** Wie viele Rechnungen x · y ± z mit x, y, z von 1 bis 9 ergeben die Zahl?
+- **vorhanden:** Wie viele Dreierreihen auf dem gemischten Feld ergeben sie?
+
+Die lösbaren Zahlen werden nach *vorhanden / möglich* sortiert und gedrittelt:
+Hoher Anteil heißt leicht, niedriger Anteil schwer. Zahlen mit weniger als
+3 Lösungen auf dem Feld gelten nie als leicht. „Zufällig“ wählt aus allen lösbaren Zahlen.
+
 Falscher Name angetippt? Danach den richtigen antippen, der Punkt wandert mit.
 Ein laufendes Spiel übersteht das Neuladen der Seite. Weitere Spielarten folgen.
 
