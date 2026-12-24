@@ -27,7 +27,7 @@ const T = {
     wins: (p) => `${p} gewinnt!`, tie: (p) => `Gleichstand: ${p}`, pts: (n) => n === 1 ? '1 Karte' : `${n} Karten`, noWin: 'Diesmal gewinnt niemand.',
     board: 'Zahlenfeld', tile: (n, r, c) => `${n}, Reihe ${r}, Spalte ${c}`,
     credit: 'Freie, inoffizielle Umsetzung nach der Spielidee „Trio“ von Heinz Wittenberg (Ravensburger, 1974). Keine Verbindung zum Verlag.',
-    privacy: 'Keine Werbung, kein Tracking. Namen und Punkte bleiben auf diesem Gerät.', source: 'Quellcode',
+    privacy: 'Keine Werbung, kein Tracking. Namen und Punkte bleiben auf diesem Gerät.', allGames: 'Alle Spiele', source: 'Quellcode',
   },
   en: {
     other: 'Deutsch',
@@ -49,7 +49,7 @@ const T = {
     wins: (p) => `${p} wins!`, tie: (p) => `A tie: ${p}`, pts: (n) => n === 1 ? '1 card' : `${n} cards`, noWin: 'Nobody wins this time.',
     board: 'Number grid', tile: (n, r, c) => `${n}, row ${r}, column ${c}`,
     credit: 'Free, unofficial version of the game idea “Trio” by Heinz Wittenberg (Ravensburger, 1974). Not connected with the publisher.',
-    privacy: 'No ads, no tracking. Names and scores stay on this device.', source: 'Source code',
+    privacy: 'No ads, no tracking. Names and scores stay on this device.', allGames: 'All games', source: 'Source code',
   },
 };
 
