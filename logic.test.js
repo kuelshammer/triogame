@@ -105,3 +105,16 @@ test('deal finds a target for every drawable figure', () => {
     }
   }
 });
+test('difficulty uses the places of the chosen figure, not the rows', () => {
+  for (const f of [FIGURES.corner, FIGURES.knight, [[[1, 1], [1, 3], [2, 2]]]]) {
+    const places = placesFor(f), count = present(G, places), r = rate(G, -8, 90, places);
+    const ratio = (v) => solutions(G, v, places).length / POSSIBLE.get(v);
+    for (const v of r.any) assert.equal(count.get(v), solutions(G, v, places).length);
+    assert.ok(Math.min(...r.easy.map(ratio)) >= Math.max(...r.hard.map(ratio)));
+    assert.notDeepEqual([...r.easy].sort(), [...rate(G, -8, 90).easy].sort());
+    for (const level of ['easy', 'medium', 'hard', 'any']) {
+      const { grid, target } = deal({ min: -8, max: 90, level }, places);
+      assert.ok(rate(grid, -8, 90, places)[level].includes(target));
+    }
+  }
+});
