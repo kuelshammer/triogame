@@ -5,7 +5,7 @@ import { SIZE, LINES, deal, findLine, lineBetween, solve, solutions, equations, 
 const MAX_GROUPS = 12;
 // Target range by setting; 90 = 9 × 9 + 9 and −8 = 1 × 1 − 9 are the extremes.
 const RANGES = { 20: [1, 20], 50: [1, 50], all: [-8, 90] };
-const COLORS = ['#b3261e', '#1f5fa8', '#0b7a6b', '#7b3fa0', '#8a5200', '#40485a'];
+const COLORS = ['#a8432f', '#3f6491', '#4f6b3a', '#8a4f7d', '#8a6416', '#2f6f73'];
 const T = {
   de: {
     other: 'English',

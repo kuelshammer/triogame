@@ -62,3 +62,9 @@ Statische Seite ohne Build-Schritt.
 
 Inoffizielle Umsetzung nach der Spielidee „Trio“ von Heinz Wittenberg
 (Ravensburger, 1974). Keine Verbindung zum Verlag.
+
+## Gestaltung
+
+Farben und Bilder stammen aus dem Omarchy-Theme
+[Aquarelle](https://github.com/itscallssh/omarchy-aquarelle-theme) von Saman Shirdel (MIT-Lizenz,
+Text im Ordner `aquarelle`). Die Bilder sind verkleinert.
