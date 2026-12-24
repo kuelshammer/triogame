@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Trio-Rechnen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kopfrechenspiel: Finde drei Zahlen in einer Reihe, die mit a × b ± c die Zielzahl ergeben. Für die ganze Klasse, mit Gruppen und Punktestand.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Trio-Rechnen</h1>
+  <button id="lang" class="quiet" type="button">English</button>
+</header>
+<main>
+  <section id="side">
+    <form id="menu">
+      <p id="intro"></p>
+      <p id="how"></p>
+      <fieldset><legend data-t="players"></legend><div id="names"></div>
+        <div class="row"><button type="button" id="more" data-t="more"></button></div>
+      </fieldset>
+      <fieldset><legend data-t="count"></legend><div class="seg" id="counts"></div></fieldset>
+      <fieldset><legend data-t="range"></legend><div class="seg" id="ranges"></div></fieldset>
+      <div class="row"><button class="main" id="start" data-t="start"></button><button type="button" id="resume" data-t="resume"></button></div>
+    </form>
+    <div id="play" hidden>
+      <div id="top"><span id="progress"></span><button type="button" class="quiet" id="quit" data-t="quit"></button></div>
+      <div id="disc"><span id="target"></span></div>
+      <p id="msg" role="status" aria-live="polite"></p>
+      <div class="row" id="actions">
+        <button class="main" type="button" id="next" data-t="next"></button>
+        <button type="button" id="give" data-t="nobody"></button>
+      </div>
+      <div id="scores"></div>
+      <p id="move" data-t="move"></p>
+      <div id="found"></div>
+    </div>
+    <div id="end" hidden>
+      <h2 id="endTitle"></h2>
+      <ol id="ranking"></ol>
+      <div class="row"><button class="main" type="button" id="again" data-t="again"></button><button type="button" id="back" data-t="back"></button></div>
+    </div>
+  </section>
+  <div id="board" role="group"></div>
+</main>
+<footer>
+  <p id="credit"></p>
+  <p><span data-t="privacy"></span> <a href="https://github.com/kuelshammer/triogame" data-t="source"></a></p>
+</footer>
+<noscript>Dieses Spiel braucht JavaScript. / This game needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
